@@ -1,0 +1,59 @@
+.feedback-state,
+.not-found {
+  margin: 3rem auto;
+  max-width: 42rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.feedback-state h1,
+.not-found h1 {
+  margin-bottom: 0.75rem;
+}
+
+.feedback-state p,
+.not-found p {
+  color: #737387;
+}
+
+.feedback-state--error {
+  color: #8d2929;
+}
+
+.feedback-state--error p {
+  color: inherit;
+}
+
+.feedback-state--loading {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.loading-indicator {
+  animation: feedback-spin 0.8s linear infinite;
+  border: 2px solid #d9d4f5;
+  border-radius: 50%;
+  border-top-color: #6b4ce6;
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.not-found a {
+  color: #5437cc;
+  display: inline-block;
+  margin-top: 1rem;
+}
+
+@keyframes feedback-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-indicator {
+    animation-duration: 1.6s;
+  }
+}
