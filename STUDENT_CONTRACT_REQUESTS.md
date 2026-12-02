@@ -1,144 +1,131 @@
-# Student Backend Contract Requests
+# Student Backend — Gate 0 Contract Reconciliation
 
-## Phase 0 reconciliation
+## Repository layout and scope
 
-**Verified checkout layout:** `backend/` does not exist. `frontend/` does not exist either; the Vite frontend is at the repository root (`package.json`, `vite.config.js`, `src/`). Student UI files exist at `src/student/`, not `frontend/src/student/`. The tracked backend paths listed below are absent. Therefore none of the backend model, migration, authentication, API, database, error, or test conventions requested for this phase can be verified.
+- **Branch:** `Student_Role`.
+- **Backend:** verified at `backend/`.
+- **Frontend:** the repository does not have a `frontend/` directory. The current Student UI is at root `src/student/` (for example `src/student/pages/Profile.jsx`). It is not being moved in this phase.
+- **Module styles:** backend `package.json` sets `"type": "module"`. Models and application source use ESM. Sequelize migrations and `.sequelizerc` use CommonJS; migration files use `.cjs`.
 
-| Contract or repository item | Status | Evidence / note |
+## Verification matrix
+
+| Item | Status | Verified evidence |
 | --- | --- | --- |
-| `backend/` and backend package | **STILL NEEDED** | No backend directory is present in the checkout. The root `package.json` has only frontend `dev`, `build`, `lint`, and `preview` scripts. |
-| `frontend/src/student/` | **STILL NEEDED** | No `frontend/` directory exists. Student UI is at `src/student/` (for example `src/student/pages/Profile.jsx`). |
-| Student UI at the actual checkout location | **VERIFIED** | `src/student/pages/Profile.jsx` and `src/student/pages/Bookmarks.jsx` exist under the root-level Vite `src/` directory. |
-| Root frontend package scripts | **VERIFIED** | Root `package.json:scripts` defines `dev`, `build`, `lint`, and `preview`; it defines no backend or test scripts. |
-| User model/table, primary-key type, role field | **STILL NEEDED** | `backend/src/models/User.js` is absent; the frontend mock `src/student/mocks/account.js:isSuspended` is not a User contract. |
-| User suspended field and type | **STILL NEEDED** | No User model exists here. `src/student/mocks/account.js:isSuspended` is a demo-only boolean. |
-| User profile and education fields | **STILL NEEDED** | No User model exists here. The UI-only `src/student/mocks/profile.js` has `fullName`, `email`, `phone`, `dateOfBirth`, `location`, `institution`, `program`, `studyLevel`, `graduationYear`, `gpa`, and `bio`; none is verified as a persisted User field. |
-| Opportunity model/table, primary-key type, archived field, deadline field/type | **STILL NEEDED** | `backend/src/models/Opportunity.js` is absent. `src/student/mocks/opportunities.js` has sample `archived` booleans and display-string `deadline` values only. |
-| Category model/table | **STILL NEEDED** | `backend/src/models/Category.js` is absent. |
-| Model association and registration pattern; ESM/CJS style | **STILL NEEDED** | `backend/src/models/index.js` and all backend models are absent. Root `package.json` uses `"type": "module"` for the frontend, which does not establish backend module style. |
-| Existing migration names, tables, exact columns, keys, constraints | **STILL NEEDED** | No `backend/src/migrations/` directory or the referenced three migrations exists in this checkout. No existing backend table/column definition can be cited. |
-| API prefix and route mounting | **STILL NEEDED** | `backend/src/app.js` and `backend/src/routes/index.js` are absent. |
-| Auth middleware, student role guard, and `req.user` shape | **STILL NEEDED** | No backend middleware or `req.user` definition exists in the checkout. |
-| Error response envelope and error classes | **STILL NEEDED** | `backend/src/middlewares/errorHandler.js` is absent. |
-| Sequelize/database config and CLI path | **STILL NEEDED** | `backend/src/config/database.js` and `backend/.sequelizerc` are absent. |
-| Application status enum | **STILL NEEDED** | No backend enum/model exists. `src/student/mocks/applications.js:status` contains sample statuses only (`submitted`, `under_review`, `approved`, `rejected`); it is not a shared enum. |
-| Backend test runner and `test/cli-paths.test.js` behavior | **STILL NEEDED** | `backend/test/cli-paths.test.js` is absent. Root `package.json:scripts` defines no test script. |
-| Document download route/storage convention | **STILL NEEDED** | No backend upload, storage, download, or cleanup implementation exists. |
+| User table and primary key | **VERIFIED** | `backend/src/models/User.js`: model `User`, `tableName: "users"`, `id` is UUID primary key, UUIDV4 model default. `backend/migrations/202607180001-create-users.cjs` creates `users.id` as UUID primary key. |
+| User role | **VERIFIED** | `backend/src/models/User.js:role`: ENUM `student`, `admin`, default `student`, not nullable. |
+| User suspended state | **VERIFIED** | `backend/src/models/User.js:status` and `backend/migrations/202607180001-create-users.cjs:status`: ENUM `active`, `suspended`, default `active`. There is no separate `isSuspended` model field. |
+| User profile fields already present | **VERIFIED** | `backend/src/models/User.js:fullName` (STRING(150), required) and `email` (STRING(255), required, unique). `passwordHash` is STRING(255), required. |
+| Additional personal/education fields on User | **STILL NEEDED** | `User.js` defines no phone, date of birth, location, institution, program, study level, graduation year, GPA, or bio fields. Confirm which should be stored in a Student-owned profile; frontend mock fields are not authoritative. |
+| Opportunity table and primary key | **VERIFIED** | `backend/src/models/Opportunity.js`: `tableName: "opportunities"`, `id` UUID primary key with UUIDV4 model default. |
+| Opportunity archived state | **VERIFIED** | `backend/src/models/Opportunity.js:status` and `backend/migrations/202607180003-create-opportunities.cjs:status`: ENUM `draft`, `published`, `closed`, `archived`, default `draft`. There is no separate archived boolean. |
+| Opportunity deadline | **VERIFIED** | `backend/src/models/Opportunity.js:deadline` is DATE, required; migration creates `deadline` as DATE, required, with an index. |
+| Category table and primary key | **VERIFIED** | `backend/src/models/Category.js`: `tableName: "categories"`, UUID primary key. Fields are `name` STRING(100), unique; `slug` STRING(100), unique; nullable `description` STRING(255); and `isActive` BOOLEAN default true. |
+| Model association/registration pattern | **VERIFIED / INTEGRATION STILL NEEDED** | `backend/src/models/index.js` defines User, Category, Opportunity, registers Category–Opportunity associations, and returns those three models. User has no associations. Student-only initialization now exists at `backend/src/student/models/index.js`, but the shared registry does not call it. |
+| Auth middleware / role guard / `req.user` | **STILL NEEDED (placeholder created in Phase 1)** | No shared authentication or role middleware or `req.user` assignment exists; `jsonwebtoken` is a dependency only. `backend/src/student/shared-adapter.js` provides the approved development-only header placeholder, not production authentication. |
+| API prefix and route mounting | **VERIFIED** | `backend/src/app.js` mounts the API router at `/api`. `backend/src/routes/index.js` currently mounts only `healthRouter`; health is `/api/health`. No Student router is mounted. |
+| Error response convention | **VERIFIED** | `backend/src/middlewares/errorHandler.js` uses `error.statusCode` when it is an integer 400–599, otherwise 500, and returns JSON `{ "message": ... }`; 500 uses `"Internal server error"`. `backend/src/middlewares/notFound.js` sets `statusCode = 404`. No custom error class was found. |
+| Database dialect/config | **VERIFIED** | `backend/src/config/database.js:createSequelize` uses MySQL, UTC timezone, logging disabled, DB port default 3306, requires `DB_NAME`, `DB_USER`, `DB_HOST`, and restricts database names by `NODE_ENV`. `DB_PASSWORD` is optional in code. |
+| Sequelize CLI paths and migration directory | **VERIFIED** | `backend/.sequelizerc` uses `backend/src/models`, `backend/migrations`, and `backend/seeders`; the migrations are **not** under `backend/src/migrations`. |
+| Application status enum | **VERIFIED (Student-owned)** | `backend/src/student/models/Application.js:applicationStatuses` and `backend/migrations/202607180006-create-applications.cjs` define `submitted`, `under_review`, `approved`, `rejected`, and `withdrawn`. This is not a pre-existing shared enum. |
+| Backend test runner | **VERIFIED** | `backend/package.json:test` runs `node --test` (Node’s built-in test runner). |
+| CLI path test behavior | **VERIFIED** | `backend/test/cli-paths.test.js` uses `node:test`, requires `.sequelizerc`, and asserts the exact model filenames and exact three migration/seeder filenames. Adding Student models/migrations will make its exact-list assertions fail unless the test is updated. |
+| Model/migration tests and registration constraints | **VERIFIED** | `backend/test/models.test.js` asserts `initializeModels()` returns exactly User, Category, Opportunity and that User has no associations. `backend/test/migrations.test.js` expects exactly the three existing tables in creation order. Student additions require corresponding test updates. |
+| DB/model startup wiring | **STILL NEEDED** | `backend/src/server.js` starts `app.listen`; it does not initialize Sequelize or models. `initializeModels()` is called by tests, but no production DB/model bootstrap was found. |
+| Upload/download storage convention | **STILL NEEDED** | No Multer, upload middleware, private storage, document download, or disk cleanup convention exists. |
+| Response success envelope for new endpoints | **STILL NEEDED** | The health route returns `{ status: "ok" }`, but no general resource response convention exists. Only the error envelope above is established. |
+| Current UI mock values | **VERIFIED AS MOCKS ONLY** | `src/student/mocks/profile.js`, `account.js`, `opportunities.js`, and `applications.js` contain sample values; they do not establish additional DB fields or endpoint contracts. |
 
-## Inspection findings
+## Exact existing migrations
 
-The following requested backend files are absent:
+All three files are in `backend/migrations/`, are `.cjs` CommonJS migrations, and create InnoDB/utf8mb4 tables with `createdAt` and `updatedAt` as non-null `DATE(3)` columns defaulting to `CURRENT_TIMESTAMP(3)`.
 
-- `backend/src/models/User.js`
-- `backend/src/models/Opportunity.js`
-- `backend/src/models/Category.js`
-- `backend/src/models/index.js`
-- `backend/src/migrations/` and the referenced three migrations
-- `backend/src/app.js`
-- `backend/src/routes/index.js`
-- `backend/src/middlewares/errorHandler.js`
-- `backend/src/config/database.js`
-- `backend/.sequelizerc`
-- `backend/package.json`
-- `backend/test/cli-paths.test.js`
+1. **`202607180001-create-users.cjs` → `users`**
+   - `id`: UUID, non-null primary key.
+   - `fullName`: STRING(150), non-null.
+   - `email`: STRING(255), non-null, unique.
+   - `passwordHash`: STRING(255), non-null.
+   - `role`: ENUM(`student`, `admin`), non-null, default `student`.
+   - `status`: ENUM(`active`, `suspended`), non-null, default `active`.
 
-The root `package.json` contains only the Vite frontend scripts (`dev`, `build`, `lint`, `preview`) and has no Express, Sequelize, MySQL, Multer, or test-runner dependencies. The root `README.md` documents running the frontend only. The frontend is at the repository root; the requested `frontend/` directory is absent.
+2. **`202607180002-create-categories.cjs` → `categories`**
+   - `id`: UUID, non-null primary key.
+   - `name`: STRING(100), non-null, unique.
+   - `slug`: STRING(100), non-null, unique.
+   - `description`: STRING(255), nullable.
+   - `isActive`: BOOLEAN, non-null, default `true`.
 
-The `src/student/mocks/` data is UI-only sample data. Its fields do not establish database or API contracts.
+3. **`202607180003-create-opportunities.cjs` → `opportunities`**
+   - `id`: UUID, non-null primary key.
+   - `title`: STRING(255), non-null.
+   - `type`: ENUM(`scholarship`, `internship`), non-null.
+   - `categoryId`: UUID, non-null FK to `categories.id`, `ON UPDATE CASCADE`, `ON DELETE RESTRICT`.
+   - `organization`: STRING(255), non-null.
+   - `description`, `eligibility`: TEXT, non-null.
+   - `requirements`, `benefits`: JSON, non-null.
+   - `deadline`: DATE, non-null.
+   - `status`: ENUM(`draft`, `published`, `closed`, `archived`), non-null, default `draft`.
+   - `isFeatured`: BOOLEAN, non-null, default `false`.
+   - Indexes: `status`, `type`, `categoryId`, `deadline`, and (`isFeatured`, `status`, `deadline`).
 
-## Information requested from backend/auth developers
+## Phase 1 Student-owned schema and files
 
-Please provide the backend source location/branch or add the backend files to this branch, and confirm:
+Student-owned model and migration files have been created in Phase 1. The existing User and Opportunity UUID primary keys and table names are verified. Profile field choices, application `personalStatement`, document metadata columns, and `RESTRICT` deletion behavior are **PROPOSED** because those details were not part of the shared model contract.
 
-1. **Authentication**
-   - Auth middleware module path and exported name/signature.
-   - How routes apply authentication.
-   - Exact `req.user` shape, including ID property and ID type.
-   - Student role-check middleware path/export and usage convention.
-   - Whether suspension is on the User model, its exact field and type, and how the middleware exposes it.
+| Proposed model/table | Proposed Student-owned fields and rules |
+| --- | --- |
+| `StudentProfile` / `student_profiles` | Created in `backend/src/student/models/StudentProfile.js` and migration `202607180004-create-student-profiles.cjs`. Unique `student_id` UUID FK to `users.id`; does not duplicate User `fullName` or `email`. Nullable **PROPOSED** fields: `phone` STRING(50), `dateOfBirth` DATEONLY, `location` STRING(255), `institution` STRING(255), `program` STRING(255), `studyLevel` STRING(100), `graduationYear` INTEGER, `gpa` DECIMAL(5,2), `bio` TEXT. Confirm names, types, and validation rules before services are implemented. |
+| `Bookmark` / `bookmarks` | Created in `backend/src/student/models/Bookmark.js` and migration `202607180005-create-bookmarks.cjs`. UUID id, UUID `student_id` and `opportunity_id` FKs, and unique (`student_id`, `opportunity_id`). |
+| `Application` / `applications` | Created in `backend/src/student/models/Application.js` and migration `202607180006-create-applications.cjs`. UUID id, UUID User/Opportunity FKs, unique (`student_id`, `opportunity_id`), status ENUM, and non-null `submitted_at`. `personal_statement` TEXT is **PROPOSED** from the existing UI demo. |
+| `ApplicationDocument` / `application_documents` | Created in `backend/src/student/models/ApplicationDocument.js` and migration `202607180007-create-application-documents.cjs`. UUID id, UUID `application_id` FK, `original_name`, unique `stored_filename`, `mime_type`, and unsigned `size_bytes`. Storage implementation is not part of Phase 1. |
 
-2. **Shared models and database**
-   - User and Opportunity model/table names, primary-key types, and existing associations.
-   - User fields for role, suspension, personal profile, and education; identify fields already present so no duplicate profile columns/table are introduced.
-   - Opportunity archived field, deadline field/type, and whether archived/deadline are represented by status or separate columns.
-   - Category model/table details if an application or opportunity association depends on it.
-   - Database dialect/configuration, migration naming/location, and migration CLI.
-   - How models are registered and where Student-owned associations may be declared without editing shared models.
+Created migrations follow the verified sequence and naming style under `backend/migrations/`:
 
-3. **API conventions**
-   - API prefix and route-registration pattern.
-   - Validator library and file conventions.
-   - Success response envelope, error response format, and available error classes.
-   - Whether an application status enum already exists and its canonical name.
+- `202607180004-create-student-profiles.cjs`
+- `202607180005-create-bookmarks.cjs`
+- `202607180006-create-applications.cjs`
+- `202607180007-create-application-documents.cjs`
 
-4. **Application documents**
-   - Storage root/configuration conventions for private files.
-   - Whether GET of the document collection only lists metadata, and the agreed individual download route/response (stream or redirect).
-   - Existing conventions for deleting disk files and database records together.
+Per the approved isolation decision, Student models are under `backend/src/student/models/` and use an initializer that accepts the existing Sequelize instance and shared `User`/`Opportunity` models. Models are ESM; migrations are `.cjs`.
 
-5. **Testing**
-   - Backend test script/runner and whether `test/cli-paths.test.js` runs through an existing command.
-   - Existing test database and request-test conventions.
+### Integration requests / blockers
 
-## Proposed Student-owned schema and file plan
+- **Auth placeholder:** the approved development-only adapter was created at `backend/src/student/shared-adapter.js`. It reads `x-demo-student-id`, exposes `authenticate`, `requireStudent`, and `getStudentId(req)`, and refuses to operate in production. Real shared authentication and a production `req.user` contract are still needed; all Student code must import auth only from this adapter until an approved replacement is provided.
+- **Model registration:** `backend/src/models/index.js` explicitly returns only three models. The initializer exists, but shared code must call it. **Approval request only; not applied:** import `initializeStudentModels` from `../student/models/index.js`, then replace the existing return with this one line:
+  ```js
+  return { User, Category, Opportunity, ...initializeStudentModels(sequelize, { User, Opportunity }) };
+  ```
+  This edit is not authorized by the current shared-file allowlist; decide whether to approve this precise integration or provide another Student-owned bootstrap hook.
+- **Production bootstrap:** `backend/src/server.js` does not initialize/connect Sequelize or call `initializeModels()`. A shared bootstrapping contract or approved integration point is needed before services can use the database.
+- **Existing exact-list tests:** adding Student models/migrations conflicts with assertions in `backend/test/cli-paths.test.js`, `models.test.js`, and `migrations.test.js`. Updating these shared tests requires approval or direction from their owner.
+- **Route registration:** API prefix `/api` is verified, but adding `student.routes.js` to `backend/src/routes/index.js` remains a shared edit and requires the explicit approval specified in the workflow.
+- **Frontend route integration:** the actual current path is root `src/student/`; a later move to `frontend/src/student/` is pending the frontend layout merge. No frontend changes are made in Gate 0.
 
-These are proposals only. The checkout has no backend naming/module style to follow, and primary-key types, table references, model registration, and migration syntax must be aligned with the supplied backend before implementation.
+## PROPOSED endpoint and request contracts
 
-### Tables and models
+Prefix `/api` is verified. Resource paths and body schemas below are **PROPOSED** pending approval. Responses should use the existing error format; no generic success envelope is verified.
 
-| Proposed model file | Proposed table | Proposed purpose and constraints |
-| --- | --- | --- |
-| `backend/src/models/StudentProfile.js` | `student_profiles` | Separate profile only if the confirmed User model does not already contain the required personal/education fields. One row per student; unique `student_id` FK to the existing User table. |
-| `backend/src/models/Bookmark.js` | `bookmarks` | `student_id` FK to User and `opportunity_id` FK to Opportunity; unique composite index on `(student_id, opportunity_id)`. |
-| `backend/src/models/Application.js` | `applications` | User and Opportunity FKs; unique composite index on `(student_id, opportunity_id)`. Status values: `submitted`, `under_review`, `approved`, `rejected`, `withdrawn`, using the project enum if one exists. |
-| `backend/src/models/ApplicationDocument.js` | `application_documents` | FK to the Student-owned application; store safe file metadata and a private storage key, not a public URL or absolute path. |
+| Method and proposed route | Proposed request / behavior |
+| --- | --- |
+| `GET /api/student/profile` | No body. Return the current student’s persisted profile values. |
+| `PUT /api/student/profile` | JSON of confirmed editable profile/education fields only; do not allow role, status, User ID, or password changes. |
+| `GET /api/student/bookmarks` | No body; current student’s bookmarks only. |
+| `POST /api/student/bookmarks` | JSON `{ "opportunityId": "<UUID>" }`; reject archived opportunities and duplicates. |
+| `DELETE /api/student/bookmarks/:opportunityId` | Delete only the current student’s bookmark; 404 if not theirs. |
+| `POST /api/student/applications` | **PROPOSED** JSON `{ "opportunityId": "<UUID>", "personalStatement": "<text>" }`; status is server-controlled. Enforce suspended/archive rules, transaction, unique constraint, and duplicate-race handling. |
+| `GET /api/student/applications` | Current student’s history only. |
+| `GET /api/student/applications/:applicationId` | Owned application only; 404 otherwise. |
+| `PATCH /api/student/applications/:applicationId/withdraw` | No status/body override; transition only `submitted` to `withdrawn`, 404 for another student’s application. |
+| `GET /api/student/applications/:applicationId/documents` | Owned application’s document metadata only. |
+| `POST /api/student/applications/:applicationId/documents` | Multipart field `file`; proposed allowlist PDF/DOC/DOCX, maximum 5 MB, private storage. |
+| `DELETE /api/student/applications/:applicationId/documents/:documentId` | Verify student ownership, delete DB record and stored file. |
+| `GET /api/student/applications/:applicationId/documents/:documentId/download` | **PROPOSED** ownership-checked download route; confirm stream/response convention. |
 
-Proposed associations would be declared from Student-owned models only: those models would reference the confirmed shared User/Opportunity models, and `ApplicationDocument` would reference `Application`. This depends on the existing model registration pattern. No shared User, Opportunity, or Category model would be edited.
+## Gate 0 result
 
-### Proposed Student-owned files
+Gate 0 is approved. Phase 1 created only Student-owned models/migrations and the development-only auth placeholder; no shared models, model registry, API routes, bootstrap, tests, or frontend files were edited.
 
-Paths below are **PROPOSED** from the requested `backend/src/` layout and migration naming pattern. No existing backend layout or `.cjs` convention was available to verify:
+The local migration was **not run**: `DB_NAME`, `DB_USER`, and `DB_HOST` are unset, `backend/.env` is absent, and no backend `node_modules` directory is installed. No DB target is configured, so applying migrations would be unsafe.
 
-- **PROPOSED** `backend/src/migrations/202607180004-create-student-profiles.cjs`
-- **PROPOSED** `backend/src/migrations/202607180005-create-bookmarks.cjs`
-- **PROPOSED** `backend/src/migrations/202607180006-create-applications.cjs`
-- **PROPOSED** `backend/src/migrations/202607180007-create-application-documents.cjs`
-- `backend/src/validators/studentProfile.validator.js`
-- `backend/src/validators/bookmark.validator.js`
-- `backend/src/validators/application.validator.js`
-- `backend/src/validators/applicationDocument.validator.js`
-- `backend/src/services/studentProfile.service.js`
-- `backend/src/services/bookmark.service.js`
-- `backend/src/services/application.service.js`
-- `backend/src/services/applicationDocument.service.js`
-- Corresponding Student controllers and a Student route module, following the backend’s existing naming and export style.
-- `backend/src/middlewares/applicationDocumentUpload.js` (or the established upload middleware location), configured for PDF/DOC/DOCX and a 5 MB limit, with randomized safe filenames and storage outside the public web root.
-- Existing API route registration only if needed to mount the Student router under the confirmed API prefix.
+The development adapter uses `x-demo-student-id`, sets the placeholder `req.user` to `{ id, role: "student" }`, and refuses to load/use this placeholder when `NODE_ENV=production`. It is not real authentication. Verified `User.status` and `Opportunity.status` field names/value mappings are centralized in `studentSharedFieldConfig` in `backend/src/student/shared-adapter.js`.
 
-No endpoint will be mounted until the existing authentication middleware, student-role guard, and API route registration are known. Application creation must use a Sequelize transaction and the database unique constraint; duplicate-key conflicts must map to the project’s established error response. Every application/document lookup must be scoped to the current student. Deleting a document must check ownership, remove its database record, and remove its private disk file using the project’s established error handling.
-
-## Proposed endpoints and request schemas
-
-The paths below are relative to the **unconfirmed** API prefix and require the confirmed auth middleware plus student-role guard. They are proposals, not existing routes or response contracts.
-
-| Method | Proposed route | Proposed request |
-| --- | --- | --- |
-| `GET` | `/student/profile` | No body. |
-| `PUT` | `/student/profile` | JSON with the confirmed editable personal/education fields. The current UI mock names (`fullName`, `phone`, `dateOfBirth`, `location`, `institution`, `program`, `studyLevel`, `graduationYear`, `gpa`, `bio`) are candidates only; confirm which belong on User versus a StudentProfile row. Do not accept changes to user ID, role, suspension, or email unless the shared contract explicitly permits them. |
-| `GET` | `/student/bookmarks` | No body. |
-| `POST` | `/student/bookmarks` | JSON `{ "opportunityId": "<existing Opportunity PK>" }`. Reject archived opportunities; unique constraint prevents duplicate bookmarks. |
-| `DELETE` | `/student/bookmarks/:opportunityId` | No body. Delete only the current student’s bookmark. |
-| `POST` | `/student/applications` | Proposed JSON `{ "opportunityId": "<existing Opportunity PK>", "personalStatement": "<text>" }`. Confirm application fields before adoption. Reject suspended students and archived opportunities. Enforce one application per student/opportunity in a transaction plus unique constraint. |
-| `GET` | `/student/applications` | No body; return only the current student’s application history. |
-| `GET` | `/student/applications/:applicationId` | No body; return only an application belonging to the current student. |
-| `PATCH` | `/student/applications/:applicationId/withdraw` | No body. Allow only when current status is `submitted`; transition to `withdrawn`. Students cannot set arbitrary status values. |
-| `GET` | `/student/applications/:applicationId/documents` | No body; list metadata only for an owned application. |
-| `POST` | `/student/applications/:applicationId/documents` | Multipart form with one `file` field; PDF/DOC/DOCX, maximum 5 MB. Store outside the public web root. |
-| `DELETE` | `/student/applications/:applicationId/documents/:documentId` | No body; verify student/application/document ownership before deleting the row and file. |
-| `GET` | `/student/applications/:applicationId/documents/:documentId/download` | **Proposed additional route** to satisfy the requested download ownership check; confirm whether it should stream the file or follow another backend convention. |
-
-Request and response envelopes, validation-error format, status codes, and document metadata response fields must match the existing backend conventions once those files are available; none can be verified in this checkout.
-
-## Current blocker
-
-No backend source or shared model/auth/API contracts are present in this checkout. Consequently, this document does not authorize or implement guessed database fields, foreign keys, response shapes, middleware exports, or route mounts. Awaiting the backend files/contracts and the user’s `go` before implementation.
+**Still unresolved for later gates:** approval or alternative for model registration; production DB/model initialization; updates to exact-list shared tests; profile field/type confirmation; application `personalStatement` contract confirmation; real auth replacement; document storage/download details. The current backend route index remains unchanged; registration requires the approval specified for Phase 2.
