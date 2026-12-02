@@ -1,0 +1,58 @@
+const opportunities = [
+  {
+    id: "techo-scholarship",
+    title: "Techo Scholarship",
+    organization: "CADT",
+    type: "Scholarship",
+    deadline: "30 December 2026",
+    description: "Full funding for high school graduate students.",
+    archived: false,
+  },
+  {
+    id: "women-scholarship",
+    title: "Women Scholarship",
+    organization: "ITC",
+    type: "Scholarship",
+    deadline: "15 January 2027",
+    description: "Scholarship support for students pursuing technology studies.",
+    archived: false,
+  },
+  {
+    id: "frontend-internship",
+    title: "Frontend Developer Intern",
+    organization: "BrightLabs",
+    type: "Internship",
+    deadline: "15 January 2027",
+    description: "Build accessible web features with a collaborative product team.",
+    archived: false,
+  },
+  {
+    id: "marketing-internship",
+    title: "Marketing Intern",
+    organization: "Northstar Creative",
+    type: "Internship",
+    deadline: "31 January 2027",
+    description: "Help shape digital campaigns and learn from experienced marketers.",
+    archived: false,
+  },
+  {
+    id: "data-analyst-internship",
+    title: "Data Analyst Intern",
+    organization: "InsightWorks",
+    type: "Internship",
+    deadline: "10 February 2027",
+    description: "Turn real-world data into useful insights for growing businesses.",
+    archived: false,
+  },
+  {
+    id: "archived-scholarship",
+    title: "Archived Scholarship",
+    organization: "Example Institute",
+    type: "Scholarship",
+    deadline: "Applications closed",
+    description: "This example is archived and cannot receive bookmarks or applications.",
+    archived: true,
+  },
+];
+
+export default opportunities;
