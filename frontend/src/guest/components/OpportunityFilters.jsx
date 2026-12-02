@@ -1,13 +1,19 @@
-function OpportunityFilters({ filters, statuses, onChange }) {
+function OpportunityFilters({
+  filters,
+  categories,
+  isCategoriesLoading,
+  categoriesError,
+  onChange,
+}) {
   return (
     <form className="guest-filters" onSubmit={(event) => event.preventDefault()}>
       <label className="guest-filter-search">
-        <span>Search title or organization</span>
+        <span>Keyword</span>
         <input
           type="search"
           value={filters.search}
           onChange={(event) => onChange("search", event.target.value)}
-          placeholder="e.g. design, university"
+          placeholder="Title, organization, or description"
         />
       </label>
 
@@ -24,29 +30,31 @@ function OpportunityFilters({ filters, statuses, onChange }) {
       </label>
 
       <label>
-        <span>Status (display data)</span>
+        <span>Category</span>
         <select
-          value={filters.status}
-          onChange={(event) => onChange("status", event.target.value)}
+          value={filters.categoryId}
+          disabled={isCategoriesLoading || Boolean(categoriesError)}
+          onChange={(event) => onChange("categoryId", event.target.value)}
         >
-          <option value="all">All statuses</option>
-          {statuses.map((status) => (
-            <option key={status} value={status}>
-              {status}
+          <option value="all">
+            {isCategoriesLoading ? "Loading categories..." : "All categories"}
+          </option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
             </option>
           ))}
         </select>
       </label>
 
       <label>
-        <span>Deadline</span>
+        <span>Status</span>
         <select
-          value={filters.deadline}
-          onChange={(event) => onChange("deadline", event.target.value)}
+          value={filters.status}
+          onChange={(event) => onChange("status", event.target.value)}
         >
-          <option value="all">Any deadline</option>
-          <option value="upcoming">Upcoming</option>
-          <option value="expired">Passed</option>
+          <option value="all">All statuses</option>
+          <option value="published">Published</option>
         </select>
       </label>
     </form>

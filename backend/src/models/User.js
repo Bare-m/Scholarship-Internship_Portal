@@ -26,7 +26,7 @@ export default function defineUser(sequelize) {
         allowNull: false,
       },
       role: {
-        type: DataTypes.ENUM("student", "admin"),
+        type: DataTypes.ENUM("student", "admin", "organization"),
         allowNull: false,
         defaultValue: "student",
       },
@@ -34,6 +34,43 @@ export default function defineUser(sequelize) {
         type: DataTypes.ENUM("active", "suspended"),
         allowNull: false,
         defaultValue: "active",
+      },
+      phone: {
+        type: DataTypes.STRING(40),
+        allowNull: true,
+      },
+      dateOfBirth: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+      },
+      location: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+      },
+      institution: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+      },
+      program: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+      },
+      studyLevel: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+      },
+      graduationYear: {
+        type: DataTypes.SMALLINT,
+        allowNull: true,
+        validate: { min: 1900, max: 2150 },
+      },
+      gpa: {
+        type: DataTypes.STRING(20),
+        allowNull: true,
+      },
+      bio: {
+        type: DataTypes.TEXT,
+        allowNull: true,
       },
     },
     {

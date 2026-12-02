@@ -10,9 +10,12 @@ function errorHandler(error, _request, response, next) {
       ? error.statusCode
       : 500;
 
-  console.error(error);
+  if (statusCode >= 500) {
+    console.error("Unhandled API error:", error.name || "Error");
+  }
   return response.status(statusCode).json({
     message: statusCode === 500 ? "Internal server error" : error.message,
+    ...(error.publicCode ? { code: error.publicCode } : {}),
   });
 }
 

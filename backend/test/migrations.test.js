@@ -20,16 +20,52 @@ test("Opportunity migration follows User and Category and reverses cleanly", asy
   );
   const calls = [];
   const tables = new Map();
+  const insertedRows = new Map();
+  const legacyLabels = [
+    { name: "Existing Partner A" },
+    { name: "Existing Partner B" },
+  ];
   const queryInterface = {
+    sequelize: {
+      async query(sql) {
+        if (sql.includes("SELECT DISTINCT")) return legacyLabels;
+        if (sql.includes("SELECT `id`, `name`")) {
+          return insertedRows.get("organizations") || [];
+        }
+        return [{ count: 0 }];
+      },
+    },
     async createTable(tableName, attributes) {
       calls.push(["create", tableName]);
       tables.set(tableName, attributes);
     },
+    async changeColumn(tableName, name, definition) {
+      calls.push(["change-column", tableName, name]);
+      tables.get(tableName)[name] = definition;
+    },
+    async addColumn(tableName, name, definition) {
+      calls.push(["column", tableName, name]);
+      tables.get(tableName)[name] = definition;
+    },
+    async removeColumn(tableName, name) {
+      calls.push(["remove-column", tableName, name]);
+      delete tables.get(tableName)[name];
+    },
     async addIndex(tableName, fields, options) {
       calls.push(["index", tableName, fields, options]);
     },
+    async removeIndex(tableName, name) {
+      calls.push(["remove-index", tableName, name]);
+    },
     async addConstraint(tableName) {
       calls.push(["constraint", tableName]);
+    },
+    async bulkInsert(tableName, rows) {
+      calls.push(["bulk-insert", tableName, rows]);
+      insertedRows.set(tableName, rows);
+    },
+    async bulkUpdate(tableName, values, where) {
+      calls.push(["bulk-update", tableName, values, where]);
     },
     async dropTable(tableName) {
       calls.push(["drop", tableName]);
@@ -44,18 +80,15 @@ test("Opportunity migration follows User and Category and reverses cleanly", asy
     calls
       .filter(([operation]) => operation === "create")
       .map(([, tableName]) => tableName),
-    ["users", "categories", "opportunities"],
-  );
-
-  for (const migration of [...migrations].reverse()) {
-    await migration.down(queryInterface, Sequelize);
-  }
-
-  assert.deepEqual(
-    calls
-      .filter(([operation]) => operation === "drop")
-      .map(([, tableName]) => tableName),
-    ["opportunities", "categories", "users"],
+    [
+      "users",
+      "categories",
+      "opportunities",
+      "favorites",
+      "applications",
+      "organizations",
+      "admin_audit_logs",
+    ],
   );
 
   const sequelize = new Sequelize("portal_test", "test_user", "test_password", {
@@ -67,6 +100,8 @@ test("Opportunity migration follows User and Category and reverses cleanly", asy
     const users = tables.get("users");
     const categories = tables.get("categories");
     const opportunities = tables.get("opportunities");
+    const organizations = tables.get("organizations");
+    const auditLogs = tables.get("admin_audit_logs");
 
     assert.equal(
       sequelize.normalizeDataType(users.id.type).toSql(),
@@ -76,7 +111,22 @@ test("Opportunity migration follows User and Category and reverses cleanly", asy
     assert.equal(users.email.type.toSql(), "VARCHAR(255)");
     assert.equal(users.email.unique, true);
     assert.equal(users.role.defaultValue, "student");
+    assert.deepEqual(users.role.type.values, [
+      "student",
+      "admin",
+      "organization",
+    ]);
     assert.equal(users.status.defaultValue, "active");
+    assert.equal(users.phone.type.toSql(), "VARCHAR(40)");
+    assert.equal(users.dateOfBirth.allowNull, true);
+    assert.equal(
+      sequelize.normalizeDataType(users.graduationYear.type).toSql(),
+      "SMALLINT",
+    );
+    assert.equal(
+      sequelize.normalizeDataType(users.bio.type).toSql(),
+      "TEXT",
+    );
 
     assert.equal(
       sequelize.normalizeDataType(categories.id.type).toSql(),
@@ -108,6 +158,9 @@ test("Opportunity migration follows User and Category and reverses cleanly", asy
     assert.equal(opportunities.categoryId.references.model, "categories");
     assert.equal(opportunities.categoryId.onDelete, "RESTRICT");
     assert.equal(opportunities.organization.type.toSql(), "VARCHAR(255)");
+    assert.equal(opportunities.organizationId.allowNull, true);
+    assert.equal(opportunities.organizationId.references.model, "organizations");
+    assert.equal(opportunities.organizationId.onDelete, "RESTRICT");
     assert.equal(
       sequelize.normalizeDataType(opportunities.description.type).toSql(),
       "TEXT",
@@ -148,9 +201,55 @@ test("Opportunity migration follows User and Category and reverses cleanly", asy
         ["categoryId"],
         ["deadline"],
         ["isFeatured", "status", "deadline"],
+        ["organizationId"],
       ],
+    );
+
+    const favorites = tables.get("favorites");
+    const applications = tables.get("applications");
+    assert.equal(favorites.userId.references.model, "users");
+    assert.equal(favorites.opportunityId.references.model, "opportunities");
+    assert.equal(applications.userId.references.model, "users");
+    assert.equal(applications.opportunityId.references.model, "opportunities");
+    assert.equal(applications.personalStatement.allowNull, false);
+    assert.equal(applications.status.defaultValue, "submitted");
+    assert.equal(applications.submittedAt.allowNull, false);
+    assert.equal(applications.decisionReason.allowNull, true);
+    assert.equal(organizations.userId.allowNull, true);
+    assert.equal(organizations.userId.references.model, "users");
+    assert.equal(organizations.name.allowNull, false);
+    assert.equal(organizations.logoUrl.allowNull, true);
+    assert.equal(auditLogs.actorUserId.references.model, "users");
+    assert.equal(auditLogs.actorUserId.allowNull, false);
+    assert.deepEqual(auditLogs.entityType.type.values, ["user", "opportunity"]);
+    assert.equal(auditLogs.reason.allowNull, false);
+    assert.equal(
+      calls.find(
+        ([operation, tableName]) =>
+          operation === "bulk-insert" && tableName === "organizations",
+      )[2].length,
+      2,
     );
   } finally {
     await sequelize.close();
   }
+
+  for (const migration of [...migrations].reverse()) {
+    await migration.down(queryInterface, Sequelize);
+  }
+
+  assert.deepEqual(
+    calls
+      .filter(([operation]) => operation === "drop")
+      .map(([, tableName]) => tableName),
+    [
+        "admin_audit_logs",
+      "organizations",
+      "applications",
+      "favorites",
+      "opportunities",
+      "categories",
+      "users",
+    ],
+  );
 });

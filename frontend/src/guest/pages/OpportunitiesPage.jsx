@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import ContentCard from "../../components/ContentCard";
 import EmptyState from "../../components/EmptyState";
+import ErrorState from "../../components/ErrorState";
+import LoadingState from "../../components/LoadingState";
 import OpportunityCard from "../components/OpportunityCard";
 import OpportunityFilters from "../components/OpportunityFilters";
-import { mockOpportunities } from "../data/opportunities.mock";
-
-const PAGE_SIZE = 4;
+import guestService from "../services/guestService";
 
 function OpportunitiesPage() {
   const [searchParams] = useSearchParams();
@@ -16,115 +17,180 @@ function OpportunitiesPage() {
   const [filters, setFilters] = useState({
     search: "",
     type: initialType,
+    categoryId: "all",
     status: "all",
-    deadline: "all",
   });
-  const [page, setPage] = useState(1);
-  const statuses = [...new Set(mockOpportunities.map(({ status }) => status))];
+  const [opportunities, setOpportunities] = useState([]);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pageSize: 0,
+    totalItems: 0,
+    totalPages: 0,
+  });
+  const [categories, setCategories] = useState([]);
+  const [isCategoriesLoading, setIsCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+  const [categoryRetryCount, setCategoryRetryCount] = useState(0);
 
-  const filteredOpportunities = useMemo(() => {
-    const searchTerm = filters.search.trim().toLowerCase();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  useEffect(() => {
+    let isMounted = true;
+    guestService
+      .getCategories()
+      .then((availableCategories) => {
+        if (isMounted) {
+          setCategories(availableCategories);
+        }
+      })
+      .catch((requestError) => {
+        if (isMounted) {
+          setCategoriesError(
+            requestError.response?.data?.message ||
+              requestError.message ||
+              "Please try again.",
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsCategoriesLoading(false);
+        }
+      });
 
-    return mockOpportunities.filter((opportunity) => {
-      const matchesSearch =
-        !searchTerm ||
-        opportunity.title.toLowerCase().includes(searchTerm) ||
-        opportunity.organization.toLowerCase().includes(searchTerm);
-      const matchesType =
-        filters.type === "all" ||
-        opportunity.opportunityType === filters.type;
-      const matchesStatus =
-        filters.status === "all" || opportunity.status === filters.status;
-      const deadline = new Date(`${opportunity.deadline}T00:00:00`);
-      const matchesDeadline =
-        filters.deadline === "all" ||
-        (filters.deadline === "upcoming" && deadline >= today) ||
-        (filters.deadline === "expired" && deadline < today);
+    return () => {
+      isMounted = false;
+    };
+  }, [categoryRetryCount]);
 
-      return (
-        matchesSearch && matchesType && matchesStatus && matchesDeadline
-      );
-    });
-  }, [filters]);
+  useEffect(() => {
+    let isMounted = true;
+    guestService
+      .getOpportunities(filters)
+      .then(({ opportunities: availableOpportunities, pagination: resultPagination }) => {
+        if (isMounted) {
+          setOpportunities(availableOpportunities);
+          setPagination(resultPagination);
+        }
+      })
+      .catch((requestError) => {
+        if (isMounted) {
+          setError(
+            requestError.response?.data?.message ||
+              requestError.message ||
+              "Please try again.",
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
 
-  const pageCount = Math.max(
-    1,
-    Math.ceil(filteredOpportunities.length / PAGE_SIZE),
-  );
-  const visibleOpportunities = filteredOpportunities.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
-  );
+    return () => {
+      isMounted = false;
+    };
+  }, [filters, retryCount]);
 
   function updateFilter(name, value) {
+    setIsLoading(true);
+    setError("");
     setFilters((currentFilters) => ({
       ...currentFilters,
       [name]: value,
     }));
-    setPage(1);
+  }
+
+  function retryOpportunities() {
+    setError("");
+    setIsLoading(true);
+    setRetryCount((count) => count + 1);
+  }
+
+  function retryCategories() {
+    setCategoriesError("");
+    setIsCategoriesLoading(true);
+    setCategoryRetryCount((count) => count + 1);
   }
 
   return (
     <main className="guest-page guest-container guest-section">
-      <header className="guest-page-heading">
-        <span className="guest-eyebrow">EXPLORE</span>
-        <h1>Opportunities</h1>
-        <p>Search scholarships and internships by title or organization.</p>
-      </header>
+      <ContentCard
+        className="guest-opportunities-filter-card"
+        title="Opportunities"
+        titleLevel={1}
+      >
+        <OpportunityFilters
+          filters={filters}
+          categories={categories}
+          isCategoriesLoading={isCategoriesLoading}
+          categoriesError={categoriesError}
+          onChange={updateFilter}
+        />
 
-      <OpportunityFilters
-        filters={filters}
-        statuses={statuses}
-        onChange={updateFilter}
-      />
-
-      <div className="guest-results-heading" aria-live="polite">
-        <p>
-          {filteredOpportunities.length}{" "}
-          {filteredOpportunities.length === 1 ? "opportunity" : "opportunities"}
-        </p>
-      </div>
-
-      {visibleOpportunities.length ? (
-        <>
-          <div className="guest-opportunity-grid">
-            {visibleOpportunities.map((opportunity) => (
-              <OpportunityCard
-                key={opportunity.id}
-                opportunity={opportunity}
-              />
-            ))}
+        {categoriesError && (
+          <div>
+            <ErrorState
+              title="Unable to load categories"
+              message={categoriesError}
+            />
+            <button
+              className="guest-button guest-button--secondary"
+              type="button"
+              onClick={retryCategories}
+            >
+              Retry categories
+            </button>
           </div>
-          {filteredOpportunities.length > PAGE_SIZE && (
-            <nav className="guest-pagination" aria-label="Opportunity pages">
-              <button
-                className="guest-button guest-button--secondary"
-                type="button"
-                disabled={page === 1}
-                onClick={() => setPage((currentPage) => currentPage - 1)}
-              >
-                Previous
-              </button>
-              <span aria-live="polite">
-                Page {page} of {pageCount}
-              </span>
-              <button
-                className="guest-button guest-button--secondary"
-                type="button"
-                disabled={page === pageCount}
-                onClick={() => setPage((currentPage) => currentPage + 1)}
-              >
-                Next
-              </button>
-            </nav>
+        )}
+      </ContentCard>
+
+      {isLoading ? (
+        <LoadingState message="Loading available opportunities..." />
+      ) : error ? (
+        <div>
+          <ErrorState
+            title="Unable to load opportunities"
+            message={error}
+          />
+          <button
+            className="guest-button guest-button--secondary"
+            type="button"
+            onClick={retryOpportunities}
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="guest-results-heading" aria-live="polite">
+            <p>
+              {pagination.totalItems}{" "}
+              {pagination.totalItems === 1
+                ? "opportunity"
+                : "opportunities"}
+            </p>
+          </div>
+
+          {opportunities.length ? (
+            <>
+              <div className="guest-opportunity-grid">
+                {opportunities.map((opportunity) => (
+                  <OpportunityCard
+                    key={opportunity.id}
+                    opportunity={opportunity}
+                  />
+                ))}
+              </div>
+            </>
+          ) : (
+            <EmptyState title="No matching opportunities">
+              Try changing your keyword or filters.
+            </EmptyState>
           )}
         </>
-      ) : (
-        <EmptyState title="No matching opportunities">
-          Try changing your search or filters.
-        </EmptyState>
       )}
     </main>
   );

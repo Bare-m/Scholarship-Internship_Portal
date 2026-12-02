@@ -32,6 +32,10 @@ export default function defineOpportunity(sequelize) {
         type: DataTypes.UUID,
         allowNull: false,
       },
+      organizationId: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
       organization: {
         type: DataTypes.STRING(255),
         allowNull: false,
@@ -77,6 +81,7 @@ export default function defineOpportunity(sequelize) {
         { name: "opportunities_status_idx", fields: ["status"] },
         { name: "opportunities_type_idx", fields: ["type"] },
         { name: "opportunities_category_id_idx", fields: ["categoryId"] },
+        { name: "opportunities_organization_id_idx", fields: ["organizationId"] },
         { name: "opportunities_deadline_idx", fields: ["deadline"] },
         {
           name: "opportunities_featured_status_deadline_idx",

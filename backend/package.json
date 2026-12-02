@@ -9,6 +9,8 @@
     "db:migrate": "sequelize-cli db:migrate",
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
     "db:seed": "sequelize-cli db:seed:all",
+    "auth:seed-admin": "node src/scripts/createAdmin.js",
+    "db:reset-demo": "node src/scripts/resetDevelopmentData.js",
     "test": "node --test"
   },
   "dependencies": {

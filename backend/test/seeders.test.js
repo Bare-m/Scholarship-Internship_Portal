@@ -7,6 +7,9 @@ const require = createRequire(import.meta.url);
 const categorySeeder = require(
   "../seeders/202607180001-seed-categories.cjs",
 );
+const developmentOpportunitySeeder = require(
+  "../seeders/202607180002-seed-development-opportunities.cjs",
+);
 
 test("category seeder is repeatable and preserves existing category changes", async () => {
   const records = [];
@@ -65,4 +68,35 @@ test("category seeder is repeatable and preserves existing category changes", as
   assert.equal(informationTechnology.name, "Technology");
   assert.equal(informationTechnology.isActive, false);
   assert.equal(engineering.id, "existing-category-id");
+});
+
+test("development opportunity seeder adds clearly labeled public samples", async () => {
+  const calls = [];
+  const queryInterface = {
+    async bulkInsert(tableName, records, options) {
+      calls.push({ operation: "insert", tableName, records, options });
+    },
+    async bulkDelete(tableName, where) {
+      calls.push({ operation: "delete", tableName, where });
+    },
+  };
+
+  await developmentOpportunitySeeder.up(queryInterface);
+
+  const insertCall = calls[0];
+  assert.equal(insertCall.operation, "insert");
+  assert.equal(insertCall.tableName, "opportunities");
+  assert.equal(insertCall.records.length, 2);
+  assert.ok(insertCall.records.every(({ title }) => title.startsWith("DEMO:")));
+  assert.ok(insertCall.records.every(({ status, isFeatured }) => status === "published" && isFeatured));
+  assert.ok(
+    insertCall.records.every(
+      ({ deadline }) => deadline.getTime() > Date.now(),
+    ),
+  );
+  assert.equal(insertCall.options.ignoreDuplicates, true);
+
+  await developmentOpportunitySeeder.down(queryInterface, Sequelize);
+  assert.equal(calls[1].operation, "delete");
+  assert.equal(calls[1].tableName, "opportunities");
 });

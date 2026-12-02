@@ -6,10 +6,13 @@ import notFound from "./middlewares/notFound.js";
 import apiRouter from "./routes/index.js";
 
 const app = express();
+const configuredClientUrl = process.env.CLIENT_URL || "http://127.0.0.1:5173";
+const allowedClientOrigin = new URL(configuredClientUrl).origin;
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: allowedClientOrigin,
+    credentials: true,
   }),
 );
 app.use(express.json());

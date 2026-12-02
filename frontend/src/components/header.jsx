@@ -4,7 +4,7 @@ function Header() {
   return (
     <header className="header">
       <div className="logo">
-        ScholarPortal
+        Opportune
       </div>
 
       <nav>

@@ -11,7 +11,7 @@ function GuestLayout() {
         <div className="guest-container guest-footer-content">
           <div>
             <Link className="guest-brand" to="/">
-              ScholarPortal
+              Opportunii
             </Link>
             <p>
               Discover scholarships and internships for your education and
@@ -24,8 +24,7 @@ function GuestLayout() {
             <Link to="/contact">Contact</Link>
           </nav>
           <p className="guest-footer-note">
-            Student login and registration are pending authentication
-            integration.
+            Sign in to save favorites, apply, and manage your account.
           </p>
         </div>
       </footer>

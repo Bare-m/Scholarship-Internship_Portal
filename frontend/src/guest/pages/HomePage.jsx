@@ -1,17 +1,106 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import EmptyState from "../../components/EmptyState";
+import ErrorState from "../../components/ErrorState";
+import LoadingState from "../../components/LoadingState";
+import ContentCard from "../../components/ContentCard";
 import OpportunityCard from "../components/OpportunityCard";
-import { mockOpportunities } from "../data/opportunities.mock";
+import guestService from "../services/guestService";
+
+function FeaturedSection({
+  id,
+  title,
+  type,
+  opportunities,
+  isLoading,
+  error,
+  onRetry,
+}) {
+  return (
+    <section className="guest-section guest-container" aria-labelledby={id}>
+      <div className="guest-section-heading">
+        <div>
+          <span className="guest-eyebrow">FEATURED</span>
+          <h2 id={id}>{title}</h2>
+        </div>
+        <Link className="guest-text-link" to={`/opportunities?type=${type}`}>
+          Browse {title.toLowerCase()}
+        </Link>
+      </div>
+      {isLoading ? (
+        <LoadingState message={`Loading featured ${title.toLowerCase()}...`} />
+      ) : error ? (
+        <div>
+          <ErrorState
+            title={`Unable to load featured ${title.toLowerCase()}`}
+            message={error}
+          />
+          <button
+            className="guest-button guest-button--secondary"
+            type="button"
+            onClick={onRetry}
+          >
+            Try again
+          </button>
+        </div>
+      ) : opportunities.length ? (
+        <div className="guest-opportunity-grid">
+          {opportunities.map((opportunity) => (
+            <OpportunityCard key={opportunity.id} opportunity={opportunity} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState title={`No featured ${title.toLowerCase()} yet`}>
+          Check back soon or browse all opportunities.
+        </EmptyState>
+      )}
+    </section>
+  );
+}
 
 function HomePage() {
-  const featuredScholarships = mockOpportunities.filter(
-    (opportunity) =>
-      opportunity.featured && opportunity.opportunityType === "scholarship",
-  );
-  const featuredInternships = mockOpportunities.filter(
-    (opportunity) =>
-      opportunity.featured && opportunity.opportunityType === "internship",
-  );
+  const [featured, setFeatured] = useState({
+    scholarships: [],
+    internships: [],
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let isMounted = true;
+    guestService
+      .getFeatured()
+      .then((opportunities) => {
+        if (isMounted) {
+          setFeatured(opportunities);
+        }
+      })
+      .catch((requestError) => {
+        if (isMounted) {
+          setError(
+            requestError.response?.data?.message ||
+              requestError.message ||
+              "Please try again.",
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [retryCount]);
+
+  function retryFeatured() {
+    setError("");
+    setIsLoading(true);
+    setRetryCount((count) => count + 1);
+  }
 
   return (
     <main className="guest-page">
@@ -29,70 +118,41 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="guest-section guest-container" aria-labelledby="featured-scholarships">
-        <div className="guest-section-heading">
-          <div>
-            <span className="guest-eyebrow">FEATURED</span>
-            <h2 id="featured-scholarships">Scholarships</h2>
-          </div>
-          <Link className="guest-text-link" to="/opportunities?type=scholarship">
-            Browse scholarships
-          </Link>
-        </div>
-        {featuredScholarships.length ? (
-          <div className="guest-opportunity-grid">
-            {featuredScholarships.map((opportunity) => (
-              <OpportunityCard
-                key={opportunity.id}
-                opportunity={opportunity}
-              />
-            ))}
-          </div>
-        ) : (
-          <EmptyState title="No featured scholarships yet">
-            Check back soon or browse all opportunities.
-          </EmptyState>
-        )}
-      </section>
+      <FeaturedSection
+        id="featured-scholarships"
+        title="Scholarships"
+        type="scholarship"
+        opportunities={featured.scholarships}
+        isLoading={isLoading}
+        error={error}
+        onRetry={retryFeatured}
+      />
+      <FeaturedSection
+        id="featured-internships"
+        title="Internships"
+        type="internship"
+        opportunities={featured.internships}
+        isLoading={isLoading}
+        error={error}
+        onRetry={retryFeatured}
+      />
 
-      <section className="guest-section guest-container" aria-labelledby="featured-internships">
-        <div className="guest-section-heading">
-          <div>
-            <span className="guest-eyebrow">FEATURED</span>
-            <h2 id="featured-internships">Internships</h2>
-          </div>
-          <Link className="guest-text-link" to="/opportunities?type=internship">
-            Browse internships
-          </Link>
-        </div>
-        {featuredInternships.length ? (
-          <div className="guest-opportunity-grid">
-            {featuredInternships.map((opportunity) => (
-              <OpportunityCard
-                key={opportunity.id}
-                opportunity={opportunity}
-              />
-            ))}
-          </div>
-        ) : (
-          <EmptyState title="No featured internships yet">
-            Check back soon or browse all opportunities.
-          </EmptyState>
-        )}
-      </section>
-
-      <section className="guest-about-callout guest-container">
-        <div>
-          <span className="guest-eyebrow">ABOUT THE PORTAL</span>
-          <h2>Explore support for your next step.</h2>
+      <section className="guest-container">
+        <ContentCard
+          className="guest-about-callout"
+          title="About the portal"
+          titleLevel={2}
+        >
           <p>
-            Discover opportunities gathered to help students pursue education
-            and career goals.
+            Find scholarships and internships, review requirements and
+            deadlines, and explore opportunities gathered to support your
+            education and career goals. Create an account to save favorites,
+            apply, and keep track of your application history.
           </p>
-        </div>
-        <Link className="guest-button guest-button--secondary" to="/about">
-          About us
-        </Link>
+          <Link className="guest-button guest-button--secondary" to="/about">
+            About us
+          </Link>
+        </ContentCard>
       </section>
     </main>
   );

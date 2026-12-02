@@ -74,6 +74,8 @@ const categories = [
 ];
 
 module.exports = {
+  categories,
+
   async up(queryInterface, Sequelize) {
     const Category = queryInterface.sequelize.define(
       "CategorySeed",
