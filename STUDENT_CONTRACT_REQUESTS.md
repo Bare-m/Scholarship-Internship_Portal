@@ -1,8 +1,33 @@
 # Student Backend Contract Requests
 
+## Phase 0 reconciliation
+
+**Verified checkout layout:** `backend/` does not exist. `frontend/` does not exist either; the Vite frontend is at the repository root (`package.json`, `vite.config.js`, `src/`). Student UI files exist at `src/student/`, not `frontend/src/student/`. The tracked backend paths listed below are absent. Therefore none of the backend model, migration, authentication, API, database, error, or test conventions requested for this phase can be verified.
+
+| Contract or repository item | Status | Evidence / note |
+| --- | --- | --- |
+| `backend/` and backend package | **STILL NEEDED** | No backend directory is present in the checkout. The root `package.json` has only frontend `dev`, `build`, `lint`, and `preview` scripts. |
+| `frontend/src/student/` | **STILL NEEDED** | No `frontend/` directory exists. Student UI is at `src/student/` (for example `src/student/pages/Profile.jsx`). |
+| Student UI at the actual checkout location | **VERIFIED** | `src/student/pages/Profile.jsx` and `src/student/pages/Bookmarks.jsx` exist under the root-level Vite `src/` directory. |
+| Root frontend package scripts | **VERIFIED** | Root `package.json:scripts` defines `dev`, `build`, `lint`, and `preview`; it defines no backend or test scripts. |
+| User model/table, primary-key type, role field | **STILL NEEDED** | `backend/src/models/User.js` is absent; the frontend mock `src/student/mocks/account.js:isSuspended` is not a User contract. |
+| User suspended field and type | **STILL NEEDED** | No User model exists here. `src/student/mocks/account.js:isSuspended` is a demo-only boolean. |
+| User profile and education fields | **STILL NEEDED** | No User model exists here. The UI-only `src/student/mocks/profile.js` has `fullName`, `email`, `phone`, `dateOfBirth`, `location`, `institution`, `program`, `studyLevel`, `graduationYear`, `gpa`, and `bio`; none is verified as a persisted User field. |
+| Opportunity model/table, primary-key type, archived field, deadline field/type | **STILL NEEDED** | `backend/src/models/Opportunity.js` is absent. `src/student/mocks/opportunities.js` has sample `archived` booleans and display-string `deadline` values only. |
+| Category model/table | **STILL NEEDED** | `backend/src/models/Category.js` is absent. |
+| Model association and registration pattern; ESM/CJS style | **STILL NEEDED** | `backend/src/models/index.js` and all backend models are absent. Root `package.json` uses `"type": "module"` for the frontend, which does not establish backend module style. |
+| Existing migration names, tables, exact columns, keys, constraints | **STILL NEEDED** | No `backend/src/migrations/` directory or the referenced three migrations exists in this checkout. No existing backend table/column definition can be cited. |
+| API prefix and route mounting | **STILL NEEDED** | `backend/src/app.js` and `backend/src/routes/index.js` are absent. |
+| Auth middleware, student role guard, and `req.user` shape | **STILL NEEDED** | No backend middleware or `req.user` definition exists in the checkout. |
+| Error response envelope and error classes | **STILL NEEDED** | `backend/src/middlewares/errorHandler.js` is absent. |
+| Sequelize/database config and CLI path | **STILL NEEDED** | `backend/src/config/database.js` and `backend/.sequelizerc` are absent. |
+| Application status enum | **STILL NEEDED** | No backend enum/model exists. `src/student/mocks/applications.js:status` contains sample statuses only (`submitted`, `under_review`, `approved`, `rejected`); it is not a shared enum. |
+| Backend test runner and `test/cli-paths.test.js` behavior | **STILL NEEDED** | `backend/test/cli-paths.test.js` is absent. Root `package.json:scripts` defines no test script. |
+| Document download route/storage convention | **STILL NEEDED** | No backend upload, storage, download, or cleanup implementation exists. |
+
 ## Inspection findings
 
-The current `Student_Role` checkout does not contain a `backend/` directory. The following requested files are absent:
+The following requested backend files are absent:
 
 - `backend/src/models/User.js`
 - `backend/src/models/Opportunity.js`
@@ -17,7 +42,7 @@ The current `Student_Role` checkout does not contain a `backend/` directory. The
 - `backend/package.json`
 - `backend/test/cli-paths.test.js`
 
-The root `package.json` contains only the Vite frontend scripts (`dev`, `build`, `lint`, `preview`) and has no Express, Sequelize, MySQL, Multer, or test-runner dependencies. The root `README.md` documents running the frontend only. Therefore, this checkout provides no verified backend table definitions, migration style, API prefix, error envelope, authentication contract, or test-runner/CLI path behavior.
+The root `package.json` contains only the Vite frontend scripts (`dev`, `build`, `lint`, `preview`) and has no Express, Sequelize, MySQL, Multer, or test-runner dependencies. The root `README.md` documents running the frontend only. The frontend is at the repository root; the requested `frontend/` directory is absent.
 
 The `src/student/mocks/` data is UI-only sample data. Its fields do not establish database or API contracts.
 
@@ -72,12 +97,12 @@ Proposed associations would be declared from Student-owned models only: those mo
 
 ### Proposed Student-owned files
 
-Paths below assume the backend uses `backend/src/`; they must be adjusted to its actual layout:
+Paths below are **PROPOSED** from the requested `backend/src/` layout and migration naming pattern. No existing backend layout or `.cjs` convention was available to verify:
 
-- `backend/src/migrations/<timestamp>-create-student-profiles.js`
-- `backend/src/migrations/<timestamp>-create-bookmarks.js`
-- `backend/src/migrations/<timestamp>-create-applications.js`
-- `backend/src/migrations/<timestamp>-create-application-documents.js`
+- **PROPOSED** `backend/src/migrations/202607180004-create-student-profiles.cjs`
+- **PROPOSED** `backend/src/migrations/202607180005-create-bookmarks.cjs`
+- **PROPOSED** `backend/src/migrations/202607180006-create-applications.cjs`
+- **PROPOSED** `backend/src/migrations/202607180007-create-application-documents.cjs`
 - `backend/src/validators/studentProfile.validator.js`
 - `backend/src/validators/bookmark.validator.js`
 - `backend/src/validators/application.validator.js`
