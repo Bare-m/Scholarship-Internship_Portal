@@ -6,8 +6,9 @@ import notFound from "./middlewares/notFound.js";
 import apiRouter from "./routes/index.js";
 
 const app = express();
-const configuredClientUrl = process.env.CLIENT_URL || "http://127.0.0.1:5173";
+const configuredClientUrl = process.env.CLIENT_URL;
 const allowedClientOrigin = new URL(configuredClientUrl).origin;
+
 
 app.use(
   cors({
